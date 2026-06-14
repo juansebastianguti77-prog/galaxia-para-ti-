@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuestra Galaxia - Dedicatoria Especial</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #020005;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #ui-container {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #ffffff;
+            pointer-events: none;
+            text-shadow: 0 0 15px rgba(255, 105, 180, 0.8), 0 0 30px rgba(0, 191, 255, 0.5);
+            width: 90%;
+            max-width: 600px;
+            z-index: 10;
+        }
+        h1 {
+            font-size: 2.8em;
+            margin-bottom: 5px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+        p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            margin-top: 0;
+            line-height: 1.5;
+            font-weight: 300;
+        }
+        b {
+            color: #ffb6c1;
+            text-shadow: 0 0 10px #ff69b4;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-container">
+        <h1>Nuestra Galaxia :3</h1>
+        <p>Un pequeño rincón del universo solo para ti...<br>
+           <b>TE AMO, MI VIDA, ERES MI TODO.</b>
+        </p>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. Escena y Configuración Base
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2('#020005', 0.015); 
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 20, 35); 
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 5;
+        controls.maxDistance = 55;
+
+        // Textura ultra-suave y brillante para las partículas
+        function createPointTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const context = canvas.getContext('2d');
+            
+            const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)'); 
+            gradient.addColorStop(0.15, 'rgba(255, 230, 255, 0.8)'); 
+            gradient.addColorStop(0.4, 'rgba(128, 0, 128, 0.2)'); 
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)'); 
+
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, 64, 64);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+        const pointTexture = createPointTexture();
+
+        // 2. Campo de Estrellas de Fondo (Cosmos profundo)
+        const bgGeometry = new THREE.BufferGeometry();
+        const bgPositions = new Float32Array(8000 * 3);
+        for(let i = 0; i < 8000; i++) {
+            const i3 = i * 3;
+            bgPositions[i3] = (Math.random() - 0.5) * 120;
+            bgPositions[i3 + 1] = (Math.random() - 0.5) * 120;
+            bgPositions[i3 + 2] = (Math.random() - 0.5) * 120;
+        }
+        bgGeometry.setAttribute('position', new THREE.BufferAttribute(bgPositions, 3));
+        const bgMaterial = new THREE.PointsMaterial({
+            size: 0.08,
+            color: '#d1d1ff',
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending
+        });
+        const backgroundStars = new THREE.Points(bgGeometry, bgMaterial);
+        scene.add(backgroundStars);
+
+        // 3. Parámetros y Render de la Galaxia de Alta Densidad
+        const parameters = {
+            count: 120000,           
+            size: 0.12,             
+            radius: 22,             
+            branches: 4, // 4 brazos definen mejor una espiral hermosa            
+            spin: 1.2,              
+            randomness: 0.4,        
+            randomnessPower: 4.5,     
+            insideColor: '#ffe3ec',  // Núcleo brillante casi blanco/rosa
+            midColor: '#ff007f',     // Transición magenta cósmico
+            outsideColor: '#00f0ff'  // Brazos exteriores azul cian
+        };
+
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(parameters.count * 3);
+        const colors = new Float32Array(parameters.count * 3);
+        const scales = new Float32Array(parameters.count); // Escalas individuales para variedad de tamaño
+
+        const colorInside = new THREE.Color(parameters.insideColor);
+        const colorMid = new THREE.Color(parameters.midColor);
+        const colorOutside = new THREE.Color(parameters.outsideColor);
+
+        for (let i = 0; i < parameters.count; i++) {
+            const i3 = i * 3;
+            
+            // Distribución radial exponencial (más acumulación en el centro)
+            const radius = Math.pow(Math.random(), 1.2) * parameters.radius;
+            const spinAngle = radius * parameters.spin;
+            const branchAngle = ((i % parameters.branches) / parameters.branches) * Math.PI * 2;
+
+            // Dispersión aleatoria matemática de polvo cósmico
+            const randomX = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+            const randomY = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+            const randomZ = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+
+            positions[i3]     = Math.cos(branchAngle + spinAngle) * radius + randomX;
+            positions[i3 + 1] = randomY * 0.3; // Más plano en el eje Y para parecer un disco galáctico real
+            positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+
+            // Mezcla tri-color del gradiente
+            const mixedColor = colorInside.clone();
+            const ratio = radius / parameters.radius;
+            
+            if(ratio < 0.4) {
+                // Del centro al medio
+                mixedColor.lerp(colorMid, ratio / 0.4);
+            } else {
+                // Del medio al borde exterior
+                mixedColor.lerp(colorOutside, (ratio - 0.4) / 0.6);
+            }
+
+            colors[i3]     = mixedColor.r;
+            colors[i3 + 1] = mixedColor.g;
+            colors[i3 + 2] = mixedColor.b;
+
+            // Variación aleatoria de tamaños de estrellas
+            scales[i] = Math.random();
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: parameters.size,
+            sizeAttenuation: true, 
+            transparent: true,      
+            alphaMap: pointTexture, 
+            depthWrite: false,      
+            blending: THREE.AdditiveBlending, 
+            vertexColors: true,     
+            opacity: 0.95           
+        });
+
+        const galaxy = new THREE.Points(geometry, material);
+        scene.add(galaxy);
+
+        // 4. Cargador e Imágenes flotantes con marco de luz de neón
+        const textureLoader = new THREE.TextureLoader();
+        const arrayImagenesMesh = []; // Almacén para animar de forma independiente las fotos
+
+        function agregarImagenGalaxia(rutaImagen, posX, posZ) {
+            const canvasFoto = document.createElement('canvas');
+            const ctx = canvasFoto.getContext('2d');
+            canvasFoto.width = 512;
+            canvasFoto.height = 512;
+
+            const finalTexture = new THREE.CanvasTexture(canvasFoto);
+
+            textureLoader.load(rutaImagen, (loadedTexture) => {
+                const img = loadedTexture.image;
+                ctx.clearRect(0, 0, 512, 512);
+
+                // Recorte circular impecable
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(256, 256, 225, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(img, 0, 0, 512, 512);
+                ctx.restore();
+
+                // Espectacular Brillo de Neón Dual (Blanco y Magenta)
+                ctx.beginPath();
+                ctx.arc(256, 256, 225, 0, Math.PI * 2);
+                ctx.lineWidth = 14;
+                ctx.strokeStyle = '#ffffff'; 
+                ctx.shadowColor = '#ff69b4'; 
+                ctx.shadowBlur = 30;
+                ctx.stroke();
+
+                finalTexture.needsUpdate = true;
+            });
+
+            const imagenMaterial = new THREE.MeshBasicMaterial({
+                map: finalTexture,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.95 
+            });
+
+            const meshImagen = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), imagenMaterial);
+            // Altura inicial base
+            meshImagen.position.set(posX, 1.5, posZ); 
+            // Guardamos desfase aleatorio para que no floten sincronizadas
+            meshImagen.userData = { offsetWave: Math.random() * 10, baseDist: Math.sqrt(posX*posX + posZ*posZ) };
+            
+            galaxy.add(meshImagen);
+            arrayImagenesMesh.push(meshImagen);
+            return meshImagen;
+        }
+
+        // --- Tus imágenes mapeadas ---
+        agregarImagenGalaxia('imagen us .jpeg', -7, 7);
+        agregarImagenGalaxia('imagen us 2.jpeg', -6, -6);
+        agregarImagenGalaxia('amuu.jpeg', -9, -9);
+        agregarImagenGalaxia('mia.jpeg', 6, 9);
+        agregarImagenGalaxia('mimir.jpeg', 8, -8);
+        agregarImagenGalaxia('mua.jpeg', 0, -11);
+        agregarImagenGalaxia('muaaaaa.jpeg', 11, 0);
+        agregarImagenGalaxia('muamuamuama.jpeg', 0, 11);
+        agregarImagenGalaxia('muejej.jpeg', -11, 0);
+        agregarImagenGalaxia('nosotros.jpeg', 0, 1); // Desplazado sutilmente del centro puro
+        agregarImagenGalaxia('nosotros2.jpeg', 9, 6);
+        agregarImagenGalaxia('nosotros3.jpeg', -9, 6);
+        agregarImagenGalaxia('nosotros4.jpeg', 6, -9); 
+        agregarImagenGalaxia('t amuuu.jpeg', -6, -9);
+
+        // 5. Ciclo de Animación Cinemática
+        const clock = new THREE.Clock();
+
+        const animate = () => {
+            const elapsedTime = clock.getElapsedTime();
+
+            // Rotación suave global de la galaxia
+            galaxy.rotation.y = elapsedTime * 0.025;
+            backgroundStars.rotation.y = -elapsedTime * 0.005; 
+
+            // Animación inteligente de las imágenes individuales
+            arrayImagenesMesh.forEach((mesh) => {
+                if (mesh) {
+                    // Mirar siempre a la cámara
+                    mesh.lookAt(camera.position);
+
+                    // Efecto levitación cósmica individual (Ondulación matemática en Y)
+                    mesh.position.y = 1.2 + Math.sin(elapsedTime * 1.5 + mesh.userData.offsetWave) * 0.4;
+                }
+            });
+            
+            controls.update();
+            renderer.render(scene, camera);
+            window.requestAnimationFrame(animate);
+        };
+
+        animate();
+
+        // Ajuste dinámico de pantalla adaptativo
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        });
+    </script>
+</body>
+</html>
